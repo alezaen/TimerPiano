@@ -94,7 +94,7 @@ export default function AreaSheet({ id, onClose }: { id: AreaId; onClose: () => 
               aria-label={t("colorN", { c })}
               onClick={() => setAreaConfig(id, { color: c })}
               className="h-9 w-9 rounded-full transition-transform active:scale-90"
-              style={{ background: c, outline: a.color.toLowerCase() === c ? "2px solid #f4efe4" : "none", outlineOffset: 2 }}
+              style={{ background: c, outline: a.color.toLowerCase() === c ? "2px solid var(--color-fg)" : "none", outlineOffset: 2 }}
             />
           ))}
           <input

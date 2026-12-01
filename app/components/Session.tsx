@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useStore, remainingSeconds } from "@/lib/store";
-import { sumSeconds } from "@/lib/areas";
+import { sumSeconds, tinta } from "@/lib/areas";
 import { useAreas } from "@/lib/useAreas";
 import { dayKey, historyOf, plannedBy, secondsInLastDays, streak } from "@/lib/stats";
 import { playBlockStart, playCountdown, playPause, playResume, playSessionEnd } from "@/lib/audio";
@@ -102,6 +102,11 @@ function Running() {
     };
   }, [secs, area.label]);
 
+  // En pantalla grande la lista de bloques sigue al bloque actual.
+  useEffect(() => {
+    document.getElementById(`blk-${s.index}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [s.index]);
+
   const toggle = () => {
     if (running) {
       pause();
@@ -118,7 +123,7 @@ function Running() {
   const C = 2 * Math.PI * R;
 
   return (
-    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),16px)]">
+    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),16px)] lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-x-16 lg:px-16 lg:pb-10 lg:pt-8">
       <div
         key={block.area + s.index}
         aria-hidden
@@ -128,7 +133,7 @@ function Running() {
         }}
       />
 
-      <div className="relative flex gap-[3px]" role="progressbar" aria-valuemin={0} aria-valuemax={s.blocks.length} aria-valuenow={s.index}>
+      <div className="relative flex gap-[3px] lg:col-span-2" role="progressbar" aria-valuemin={0} aria-valuemax={s.blocks.length} aria-valuenow={s.index}>
         {s.blocks.map((b, i) => {
           const fill = i < s.index ? 1 : i === s.index ? progress : 0;
           return (
@@ -142,11 +147,11 @@ function Running() {
         })}
       </div>
 
-      <div className="relative flex flex-1 flex-col items-center justify-center text-center">
+      <div className="relative flex flex-1 flex-col items-center justify-center text-center lg:col-start-1 lg:row-start-2">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-dim">
           {t("bloqueDe", { i: s.index + 1, n: s.blocks.length })}
         </p>
-        <h2 key={s.index} className="tp-fade mt-3 text-4xl font-semibold tracking-tight" style={{ color: area.color }}>
+        <h2 key={s.index} className="tp-fade mt-3 text-4xl font-semibold tracking-tight lg:text-6xl" style={{ color: tinta(area.color) }}>
           {area.label}
         </h2>
         <p className="mt-1 text-sm text-dim">{area.hint}</p>
@@ -154,7 +159,7 @@ function Running() {
         <button
           onClick={toggle}
           aria-label={running ? t("pausar") : t("seguir")}
-          className={`relative mt-7 aspect-square w-[min(76vw,310px)] rounded-full transition-transform active:scale-[0.97] ${
+          className={`relative mt-7 aspect-square w-[min(76vw,310px)] lg:w-[min(50vh,40vw)] rounded-full transition-transform active:scale-[0.97] ${
             running && secs <= 10 ? "tp-pulse" : ""
           }`}
         >
@@ -175,7 +180,7 @@ function Running() {
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span
-              className="num text-[clamp(3.2rem,17vw,5rem)] font-semibold leading-none tracking-tight"
+              className="num text-[clamp(3.2rem,17vw,5rem)] lg:text-[clamp(4rem,min(7.5vw,11vh),9rem)] font-semibold leading-none tracking-tight"
               style={{ opacity: running ? 1 : 0.45 }}
             >
               {mmss(secs)}
@@ -188,7 +193,7 @@ function Running() {
           {next ? (
             <>
               {t("sigue")}{" "}
-              <span className="font-medium" style={{ color: AREA_BY_ID[next.area].color }}>
+              <span className="font-medium" style={{ color: tinta(AREA_BY_ID[next.area].color) }}>
                 {AREA_BY_ID[next.area].label}
               </span>{" "}
               · {mins(next.seconds)} min
@@ -199,7 +204,36 @@ function Running() {
         </div>
       </div>
 
-      <div className="relative">
+      <aside className="relative hidden min-h-0 lg:col-start-2 lg:row-start-2 lg:flex lg:flex-col lg:justify-center" aria-label="Bloques de la sesión">
+        <ul className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+          {s.blocks.map((b, i) => {
+            const a = AREA_BY_ID[b.area];
+            const hecho = i < s.index;
+            const actual = i === s.index;
+            return (
+              <li
+                key={i}
+                id={`blk-${i}`}
+                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${actual ? "border-edge bg-card" : "border-transparent"} ${hecho ? "opacity-40" : actual ? "" : "opacity-70"}`}
+              >
+                <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: a.color }} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium leading-tight">{a.label}</p>
+                  <p className="num text-xs text-dim">{mins(b.seconds)} min</p>
+                </div>
+                {hecho && (
+                  <span aria-label={t("completado")} className="font-semibold text-gold">
+                    ✓
+                  </span>
+                )}
+                {actual && <span className="text-xs font-semibold uppercase tracking-wider text-dim">{running ? "ahora" : "en pausa"}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
+
+      <div className="relative lg:col-start-2 lg:row-start-3 lg:max-w-md">
         <div className="flex items-center gap-3">
           <button
             onClick={toggle}
@@ -282,7 +316,7 @@ function Done() {
   });
 
   return (
-    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),20px)]">
+    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),20px)] lg:max-w-2xl">
       <div
         aria-hidden
         className="tp-fade pointer-events-none absolute inset-x-0 top-0 h-[60%]"
@@ -346,12 +380,12 @@ function Done() {
             return (
               <div key={a.id}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span style={{ color: a.color }} className="font-medium">
+                  <span style={{ color: tinta(a.color) }} className="font-medium">
                     {a.label}
                   </span>
                   <span className="num text-dim">
                     {ok && (
-                      <span aria-label={t("completado")} className="mr-1.5 font-semibold" style={{ color: a.color }}>
+                      <span aria-label={t("completado")} className="mr-1.5 font-semibold" style={{ color: tinta(a.color) }}>
                         ✓
                       </span>
                     )}

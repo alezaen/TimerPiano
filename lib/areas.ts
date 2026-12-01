@@ -9,6 +9,9 @@ export const AREAS: Area[] = [
   { id: "thompson", label: "John Thompson", hint: "Repertorio", color: "#a98bff" },
 ];
 
+/** Color de área para TEXTO: en tema claro se oscurece (--area-mix) para que se lea. */
+export const tinta = (c: string) => `color-mix(in srgb, ${c} var(--area-mix), black)`;
+
 export const AREA_IDS: AreaId[] = AREAS.map((a) => a.id);
 
 export const AREA_BY_ID = Object.fromEntries(AREAS.map((a) => [a.id, a])) as Record<AreaId, Area>;

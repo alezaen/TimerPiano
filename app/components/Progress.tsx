@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
-import { sumSeconds } from "@/lib/areas";
+import { sumSeconds, tinta } from "@/lib/areas";
 import { useAreas } from "@/lib/useAreas";
 import { historyOf, lastDays, streak } from "@/lib/stats";
 import { useT } from "@/lib/useT";
@@ -129,7 +129,7 @@ export default function Progress() {
         {byArea.map((a) => (
           <div key={a.id}>
             <div className="flex items-baseline justify-between gap-3 text-xs">
-              <span style={{ color: a.color }} className="font-medium">
+              <span style={{ color: tinta(a.color) }} className="font-medium">
                 {a.label}
               </span>
               <span className="num text-dim">

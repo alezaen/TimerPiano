@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, BLOCK_OPTIONS, MAX_AREA_MINUTES, STEP_MINUTES } from "@/lib/store";
 import { useAreas } from "@/lib/useAreas";
 import { useT } from "@/lib/useT";
-import { LANGS } from "@/lib/i18n";
 import type { AreaId } from "@/lib/types";
 import { buildBlocks } from "@/lib/interleave";
 import { requestAudioPermission, playStart, playStep, playTap, playShuffle } from "@/lib/audio";
@@ -115,7 +114,7 @@ function MinutesField({ value, label, onCommit }: { value: number; label: string
 }
 
 export default function Setup() {
-  const { minutes, blockMin, sound, lang, sessions, auth, syncState, setMinutes, setBlockMin, toggleSound, setLang, start } = useStore();
+  const { minutes, blockMin, sound, lang, theme, sessions, auth, syncState, setMinutes, setBlockMin, toggleSound, setTheme, start } = useStore();
   const t = useT();
   const [seed, setSeed] = useState(0);
   const [sheet, setSheet] = useState(false);
@@ -178,11 +177,20 @@ export default function Setup() {
             {dot && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full ring-2 ring-ink" style={{ background: dot }} />}
           </button>
           <button
-            onClick={() => setLang(LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length])}
-            aria-label={t("cambiarIdioma")}
-            className="flex h-10 min-w-10 items-center justify-center rounded-full px-2 text-xs font-semibold uppercase tracking-wider text-dim transition-transform active:scale-90 active:bg-line"
+            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            aria-label={theme === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-dim transition-transform active:scale-90 active:bg-line"
           >
-            {lang}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {theme === "light" ? (
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+              ) : (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                </>
+              )}
+            </svg>
           </button>
           <button
             onClick={toggleSound}

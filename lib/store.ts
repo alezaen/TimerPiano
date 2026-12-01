@@ -22,6 +22,8 @@ interface State {
   sound: boolean;
   /** Idioma de la interfaz (solo en este aparato). */
   lang: Lang;
+  /** Tema: noche (oscuro) o claro. Solo en este aparato. */
+  theme: "dark" | "light";
   /** Nombre, descripción y color que la persona le puso a cada área (solo en este aparato). */
   areaNames: AreaOverrides;
   sessions: SessionRecord[];
@@ -42,6 +44,7 @@ interface State {
   setBlockMin: (n: number) => void;
   toggleSound: () => void;
   setLang: (l: Lang) => void;
+  setTheme: (t: "dark" | "light") => void;
   /** Cambia cómo se ve un área. Un campo vacío o inválido vuelve al valor de fábrica. */
   setAreaConfig: (id: AreaId, patch: Partial<AreaConfig>) => void;
   resetArea: (id: AreaId) => void;
@@ -106,6 +109,7 @@ export const useStore = create<State>()(
       blockMin: 5,
       sound: true,
       lang: LANG_POR_DEFECTO,
+      theme: "dark",
       areaNames: {},
       sessions: [],
       session: null,
@@ -124,6 +128,7 @@ export const useStore = create<State>()(
       setBlockMin: (n) => set({ blockMin: n, ajustesTs: Date.now() }),
       toggleSound: () => set((s) => ({ sound: !s.sound })),
       setLang: (lang) => set({ lang }),
+      setTheme: (theme) => set({ theme }),
 
       setAreaConfig: (id, patch) =>
         set((s) => {
@@ -349,6 +354,7 @@ export const useStore = create<State>()(
         blockMin: s.blockMin,
         sound: s.sound,
         lang: s.lang,
+        theme: s.theme,
         areaNames: s.areaNames,
         sessions: s.sessions,
         session: s.session,

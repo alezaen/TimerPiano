@@ -76,6 +76,7 @@ export function sanear(guardado: unknown): Record<string, unknown> {
   if ([3, 5, 10].includes(guardado.blockMin as number)) out.blockMin = guardado.blockMin;
   if (typeof guardado.sound === "boolean") out.sound = guardado.sound;
   if (esLang(guardado.lang)) out.lang = guardado.lang;
+  if (guardado.theme === "light" || guardado.theme === "dark") out.theme = guardado.theme;
   out.areaNames = limpiarOverrides(guardado.areaNames);
   out.sessions = sesionesLimpias(guardado.sessions);
   const sesion = sesionEnCurso(guardado.session);

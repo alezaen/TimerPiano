@@ -161,3 +161,50 @@ button {
     0 0 24px rgb(46 242 224 / 0.3),
     inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
+
+/* Tema: --area-mix oscurece los colores de área cuando se usan como texto (solo en claro). */
+:root {
+  --area-mix: 100%;
+}
+
+/* Tema claro. Se activa con data-theme="light" en <html> (botón sol/luna). El ink queda claro para que el texto sobre el botón turquesa (más oscuro aquí) se lea. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  background: #f4f1ff;
+  --color-ink: #f4f1ff;
+  --color-card: rgb(255 255 255 / 0.72);
+  --color-line: rgb(30 20 90 / 0.12);
+  --color-edge: rgb(30 20 90 / 0.24);
+  --color-fg: #1b1740;
+  --color-dim: #5d5785;
+  --color-gold: #0a7f76;
+  --area-mix: 62%;
+}
+
+:root[data-theme="light"] body::before {
+  background:
+    radial-gradient(75% 45% at 92% -4%, rgb(255 61 129 / 0.14), transparent 70%),
+    radial-gradient(70% 42% at -6% 104%, rgb(10 127 118 / 0.12), transparent 70%),
+    linear-gradient(180deg, #f7f5ff, #efeaff 60%, #e6defa);
+}
+
+:root[data-theme="light"] .tecla,
+:root[data-theme="light"] .border-line.bg-card {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 0 0 1px rgb(30 20 90 / 0.14),
+    0 1px 2px rgb(30 20 90 / 0.12);
+}
+
+:root[data-theme="light"] .pozo {
+  background: rgb(30 20 90 / 0.06);
+  box-shadow:
+    inset 0 1px 3px rgb(30 20 90 / 0.18),
+    0 0 0 1px rgb(30 20 90 / 0.12);
+}
+
+:root[data-theme="light"] .glow-gold {
+  box-shadow:
+    0 0 20px rgb(10 127 118 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}

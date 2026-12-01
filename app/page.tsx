@@ -12,6 +12,7 @@ export default function Home() {
   const [mounted, setMounted] = useState(false);
   const status = useStore((s) => s.session?.status);
   const hasSession = useStore((s) => s.session !== null);
+  const theme = useStore((s) => s.theme);
 
   useEffect(() => {
     try {
@@ -25,6 +26,17 @@ export default function Home() {
       history.replaceState(null, "", location.pathname + location.search);
     }
     setMounted(true);
+  }, []);
+
+  // Tema claro u oscuro: se aplica en <html> y al color de la barra del navegador.
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#f4f1ff" : "#07051a");
+  }, [theme]);
+
+  // La app queda fija en español (el botón de idioma se quitó): si había otro idioma guardado, se vuelve a español.
+  useEffect(() => {
+    if (useStore.getState().lang !== "es") useStore.getState().setLang("es");
   }, []);
 
   useWakeLock(status === "running");
