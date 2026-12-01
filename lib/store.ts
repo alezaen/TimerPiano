@@ -24,6 +24,10 @@ interface State {
   lang: Lang;
   /** Tema: noche (oscuro) o claro. Solo en este aparato. */
   theme: "dark" | "light";
+  /** Tempo del metrónomo del bloque (solo en este aparato). */
+  bpm: number;
+  /** Meta de práctica de la semana, en minutos (solo en este aparato). */
+  metaSemana: number;
   /** Nombre, descripción y color que la persona le puso a cada área (solo en este aparato). */
   areaNames: AreaOverrides;
   sessions: SessionRecord[];
@@ -45,6 +49,8 @@ interface State {
   toggleSound: () => void;
   setLang: (l: Lang) => void;
   setTheme: (t: "dark" | "light") => void;
+  setBpm: (n: number) => void;
+  setMetaSemana: (n: number) => void;
   /** Cambia cómo se ve un área. Un campo vacío o inválido vuelve al valor de fábrica. */
   setAreaConfig: (id: AreaId, patch: Partial<AreaConfig>) => void;
   resetArea: (id: AreaId) => void;
@@ -110,6 +116,8 @@ export const useStore = create<State>()(
       sound: true,
       lang: LANG_POR_DEFECTO,
       theme: "dark",
+      bpm: 80,
+      metaSemana: 150,
       areaNames: {},
       sessions: [],
       session: null,
@@ -129,6 +137,8 @@ export const useStore = create<State>()(
       toggleSound: () => set((s) => ({ sound: !s.sound })),
       setLang: (lang) => set({ lang }),
       setTheme: (theme) => set({ theme }),
+      setBpm: (n) => set({ bpm: Math.max(30, Math.min(240, Math.round(n))) }),
+      setMetaSemana: (n) => set({ metaSemana: Math.max(30, Math.min(1200, Math.round(n))) }),
 
       setAreaConfig: (id, patch) =>
         set((s) => {
@@ -355,6 +365,8 @@ export const useStore = create<State>()(
         sound: s.sound,
         lang: s.lang,
         theme: s.theme,
+        bpm: s.bpm,
+        metaSemana: s.metaSemana,
         areaNames: s.areaNames,
         sessions: s.sessions,
         session: s.session,

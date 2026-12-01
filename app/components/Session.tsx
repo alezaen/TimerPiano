@@ -5,7 +5,8 @@ import { useStore, remainingSeconds } from "@/lib/store";
 import { sumSeconds, tinta } from "@/lib/areas";
 import { useAreas } from "@/lib/useAreas";
 import { dayKey, historyOf, plannedBy, secondsInLastDays, streak } from "@/lib/stats";
-import { playBlockStart, playCountdown, playPause, playResume, playSessionEnd } from "@/lib/audio";
+import { playBlockStart, playCountdown, playPause, playResume, playSessionEnd, requestAudioPermission } from "@/lib/audio";
+import { iniciarMetronomo } from "@/lib/metronomo";
 import { vibrate } from "@/lib/haptics";
 import { repertorioConSesion } from "@/lib/links";
 import { useT } from "@/lib/useT";
@@ -13,6 +14,9 @@ import type { Clave } from "@/lib/i18n";
 
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const mins = (s: number) => Math.round(s / 60);
+/** Cada cuántos minutos practicados toca un descanso de estiramiento, y cuánto dura. */
+const PAUSA_CADA_MIN = 20;
+const DESCANSO_SEG = 60;
 /** 45 min · 1 h 05 */
 const dur = (s: number) => {
   const m = Math.round(s / 60);
@@ -34,13 +38,20 @@ export default function Session() {
 }
 
 function Running() {
-  const { session, sound, pause, resume, skip, finish, tick } = useStore();
+  const { session, sound, bpm, pause, resume, skip, finish, tick, setBpm } = useStore();
   const t = useT();
   const { byId: AREA_BY_ID } = useAreas();
   const [now, setNow] = useState(() => Date.now());
   const [confirmEnd, setConfirmEnd] = useState(false);
   const lastIndex = useRef(session!.index);
-  const lastSec = useRef(-1);
+  const preIdx = useRef(-1);
+  const ultDescanso = useRef(sumSeconds(session!.done));
+  const bpmRef = useRef(bpm);
+  // Cuenta de 3 antes de cada bloque (pre), descanso de estiramiento (descanso, en segundos), modo foco y metrónomo.
+  const [pre, setPre] = useState<number | null>(null);
+  const [descanso, setDescanso] = useState<number | null>(null);
+  const [foco, setFoco] = useState(false);
+  const [metOn, setMetOn] = useState(false);
 
   const running = session!.status === "running";
 
@@ -81,19 +92,58 @@ function Running() {
     }
   }, [s.index, s.blocks, sound]);
 
-  // Cuenta atrás de los últimos 3 segundos.
+  // Al empezar cada bloque se pausa el reloj: primero un descanso de estiramiento si ya practicaste ~20 min seguidos, y si no, cuenta de 3.
   useEffect(() => {
-    if (!running) {
-      lastSec.current = -1;
-      return;
+    if (preIdx.current === s.index) return;
+    preIdx.current = s.index;
+    if (useStore.getState().session?.status !== "running") return;
+    pause();
+    const hecho = sumSeconds(useStore.getState().session!.done);
+    if (s.index > 0 && hecho - ultDescanso.current >= PAUSA_CADA_MIN * 60) {
+      ultDescanso.current = hecho;
+      setDescanso(DESCANSO_SEG);
+    } else {
+      setPre(3);
     }
-    if (secs > 3) lastSec.current = -1;
-    if (secs >= 1 && secs <= 3 && secs !== lastSec.current) {
-      lastSec.current = secs;
-      if (sound) playCountdown(secs);
-      vibrate(12);
-    }
-  }, [secs, running, sound]);
+  }, [s.index, pause]);
+
+  useEffect(() => {
+    if (pre === null) return;
+    if (sound) playCountdown(pre);
+    vibrate(12);
+    const id = setTimeout(() => {
+      if (pre <= 1) {
+        setPre(null);
+        resume();
+      } else {
+        setPre(pre - 1);
+      }
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [pre, sound, resume]);
+
+  useEffect(() => {
+    if (descanso === null) return;
+    const id = setTimeout(() => {
+      if (descanso <= 1) {
+        setDescanso(null);
+        setPre(3);
+      } else {
+        setDescanso(descanso - 1);
+      }
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [descanso]);
+
+  // Metrónomo: suena solo cuando el reloj corre (no en pausa, cuenta ni descanso).
+  useEffect(() => {
+    bpmRef.current = bpm;
+  }, [bpm]);
+  const sonando = metOn && running && pre === null && descanso === null;
+  useEffect(() => {
+    if (!sonando) return;
+    return iniciarMetronomo(() => bpmRef.current);
+  }, [sonando]);
 
   useEffect(() => {
     document.title = `${mmss(secs)} · ${area.label}`;
@@ -108,6 +158,13 @@ function Running() {
   }, [s.index]);
 
   const toggle = () => {
+    // Durante la cuenta, tocar el anillo empieza ya.
+    if (pre !== null) {
+      setPre(null);
+      resume();
+      return;
+    }
+    if (descanso !== null) return;
     if (running) {
       pause();
       if (sound) playPause();
@@ -123,7 +180,7 @@ function Running() {
   const C = 2 * Math.PI * R;
 
   return (
-    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),16px)] lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-x-16 lg:px-16 lg:pb-10 lg:pt-8">
+    <main className={`relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),16px)] lg:grid lg:max-w-none ${foco ? "lg:grid-cols-1" : "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"} lg:grid-rows-[auto_1fr_auto] lg:gap-x-16 lg:px-16 lg:pb-10 lg:pt-8`}>
       <div
         key={block.area + s.index}
         aria-hidden
@@ -133,7 +190,7 @@ function Running() {
         }}
       />
 
-      <div className="relative flex gap-[3px] lg:col-span-2" role="progressbar" aria-valuemin={0} aria-valuemax={s.blocks.length} aria-valuenow={s.index}>
+      <div className={`relative flex gap-[3px] ${foco ? "invisible lg:col-span-1" : "lg:col-span-2"}`} role="progressbar" aria-valuemin={0} aria-valuemax={s.blocks.length} aria-valuenow={s.index}>
         {s.blocks.map((b, i) => {
           const fill = i < s.index ? 1 : i === s.index ? progress : 0;
           return (
@@ -154,13 +211,13 @@ function Running() {
         <h2 key={s.index} className="tp-fade mt-3 text-4xl font-semibold tracking-tight lg:text-6xl" style={{ color: tinta(area.color) }}>
           {area.label}
         </h2>
-        <p className="mt-1 text-sm text-dim">{area.hint}</p>
+        <p className={`mt-1 text-sm text-dim ${foco ? "invisible" : ""}`}>{area.hint}</p>
 
         <button
           onClick={toggle}
           aria-label={running ? t("pausar") : t("seguir")}
           className={`relative mt-7 aspect-square w-[min(76vw,310px)] lg:w-[min(50vh,40vw)] rounded-full transition-transform active:scale-[0.97] ${
-            running && secs <= 10 ? "tp-pulse" : ""
+            running && secs <= 10 ? "tp-pulse" : running && pre === null ? "tp-breathe" : ""
           }`}
         >
           <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
@@ -181,15 +238,15 @@ function Running() {
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span
               className="num text-[clamp(3.2rem,17vw,5rem)] lg:text-[clamp(4rem,min(7.5vw,11vh),9rem)] font-semibold leading-none tracking-tight"
-              style={{ opacity: running ? 1 : 0.45 }}
+              style={{ opacity: running || pre !== null ? 1 : 0.45 }}
             >
-              {mmss(secs)}
+              {pre !== null ? pre : mmss(secs)}
             </span>
-            <span className="mt-3 text-xs font-medium text-dim">{running ? t("tocaPausar") : t("enPausa")}</span>
+            <span className="mt-3 text-xs font-medium text-dim">{pre !== null ? "Prepárate · toca para empezar" : running ? t("tocaPausar") : t("enPausa")}</span>
           </div>
         </button>
 
-        <div className="mt-8 h-6 text-sm text-dim">
+        <div className={`mt-6 h-6 text-sm text-dim ${foco ? "invisible" : ""}`}>
           {next ? (
             <>
               {t("sigue")}{" "}
@@ -202,8 +259,37 @@ function Running() {
             t("ultimoBloque")
           )}
         </div>
+
+        <div className={`mt-3 flex items-center gap-2 ${foco ? "invisible" : ""}`} role="group" aria-label="Metrónomo">
+          <button
+            onClick={() => setBpm(bpm - 5)}
+            aria-label="Bajar el tempo"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card text-lg text-fg active:bg-line"
+          >
+            −
+          </button>
+          <button
+            onClick={() => {
+              requestAudioPermission();
+              vibrate(8);
+              setMetOn((v) => !v);
+            }}
+            aria-pressed={metOn}
+            className={`num h-11 min-w-32 rounded-xl px-4 text-sm font-semibold transition-colors ${metOn ? "glow-gold bg-gold text-ink" : "border border-line bg-card text-fg"}`}
+          >
+            ♩ {bpm} BPM
+          </button>
+          <button
+            onClick={() => setBpm(bpm + 5)}
+            aria-label="Subir el tempo"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card text-lg text-fg active:bg-line"
+          >
+            +
+          </button>
+        </div>
       </div>
 
+      {!foco && (
       <aside className="relative hidden min-h-0 lg:col-start-2 lg:row-start-2 lg:flex lg:flex-col lg:justify-center" aria-label="Bloques de la sesión">
         <ul className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
           {s.blocks.map((b, i) => {
@@ -232,8 +318,9 @@ function Running() {
           })}
         </ul>
       </aside>
+      )}
 
-      <div className="relative lg:col-start-2 lg:row-start-3 lg:max-w-md">
+      <div className={`relative lg:row-start-3 lg:max-w-md ${foco ? "lg:col-start-1 lg:mx-auto lg:w-full" : "lg:col-start-2"}`}>
         <div className="flex items-center gap-3">
           <button
             onClick={toggle}
@@ -246,13 +333,13 @@ function Running() {
               vibrate(15);
               skip();
             }}
-            className="h-16 w-28 rounded-2xl border border-line bg-card text-base font-medium text-fg transition-transform active:scale-[0.97] active:bg-line"
+            className={`h-16 w-28 rounded-2xl border border-line bg-card text-base font-medium text-fg transition-transform active:scale-[0.97] active:bg-line ${foco ? "invisible" : ""}`}
           >
             {t("saltar")}
           </button>
         </div>
 
-        <div className="mt-3 flex h-11 items-center justify-center">
+        <div className={`mt-3 flex h-11 items-center justify-center ${foco ? "invisible" : ""}`}>
           {confirmEnd ? (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-dim">{t("terminarPregunta")}</span>
@@ -270,6 +357,39 @@ function Running() {
           )}
         </div>
       </div>
+
+      <button
+        onClick={() => setFoco((v) => !v)}
+        aria-pressed={foco}
+        aria-label={foco ? "Salir del modo foco" : "Modo foco"}
+        className={`absolute right-3 top-[calc(max(env(safe-area-inset-top),16px)+10px)] z-10 flex h-11 w-11 items-center justify-center rounded-full text-dim transition-opacity active:scale-90 ${foco ? "opacity-40" : ""}`}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+
+      {descanso !== null && (
+        <div className="tp-fade fixed inset-0 z-30 flex flex-col items-center justify-center bg-ink px-8 text-center" role="dialog" aria-label="Descanso">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-dim">Descanso</p>
+          <p className="num mt-4 text-8xl font-semibold leading-none">{descanso}</p>
+          <ul className="mt-8 space-y-2 text-left text-base">
+            <li>🖐 Abre y cierra las manos, 10 veces</li>
+            <li>🔄 Gira las muñecas en los dos sentidos</li>
+            <li>🧍 Estira la espalda y los hombros</li>
+          </ul>
+          <button
+            onClick={() => {
+              setDescanso(null);
+              setPre(3);
+            }}
+            className="mt-10 h-14 w-full max-w-xs rounded-2xl glow-gold bg-gold text-base font-semibold text-ink transition-transform active:scale-[0.98]"
+          >
+            Seguir ya
+          </button>
+        </div>
+      )}
     </main>
   );
 }

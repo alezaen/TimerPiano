@@ -49,7 +49,9 @@ test('dayKey, racha y últimos días con la fecha del reloj de la persona (no la
     assert.equal(stats.streak({ '2026-11-16': h(60) }), 1);
     assert.equal(stats.streak({ '2026-11-16': h(59) }), 0, '59 s no cuentan');
     assert.equal(stats.streak({ '2026-11-15': h(600), '2026-11-14': h(600) }), 2, 'si hoy aún no practicaste, cuenta desde ayer');
-    assert.equal(stats.streak({ '2026-11-16': h(60), '2026-11-15': h(60), '2026-11-13': h(60) }), 2, 'un hueco corta la racha');
+    assert.equal(stats.streak({ '2026-11-16': h(60), '2026-11-15': h(60), '2026-11-13': h(60) }), 3, 'un día suelto sin practicar no rompe la racha');
+    assert.equal(stats.streak({ '2026-11-16': h(60), '2026-11-15': h(60), '2026-11-12': h(60) }), 2, 'dos días seguidos sin practicar la cortan');
+    assert.equal(stats.streak({ '2026-11-14': h(60), '2026-11-12': h(60) }), 2, 'hoy sin practicar no cuenta como fallo y ayer sí es un día de perdón');
     assert.equal(stats.streak({ '2026-11-30': h(600) }), 0, 'fechas del futuro no cuentan');
     assert.deepEqual(stats.lastDays(3).map(x => x.key), ['2026-11-14', '2026-11-15', '2026-11-16']);
     assert.equal(stats.lastDays(3)[2].isToday, true);
@@ -197,4 +199,24 @@ test('sync: postJson corta una conexión colgada, entiende la respuesta y no se 
   // error del servidor con cuerpo que no es JSON: no lanza, devuelve datos vacíos y el estado
   const rota = async () => ({ ok: false, status: 502, json: async () => { throw new Error('no es json'); } });
   assert.deepEqual(await sync.postJson('/api/sync', {}, 1000, rota), { ok: false, status: 502, data: {} });
+});
+
+test('semana de lunes a domingo, mapa de calor y área descuidada', async () => {
+  const h = (s, h2 = 0, o = 0, t = 0) => ({ solfeo: s, hanon: h2, oido: o, thompson: t });
+  await conReloj(dia(2026, 11, 19, 10), () => {
+    assert.equal(stats.dayKey(stats.semanaDesdeLunes()), '2026-11-16', 'jueves → lunes de esa semana');
+    assert.equal(stats.secondsThisWeek({ '2026-11-15': h(600), '2026-11-16': h(300), '2026-11-19': h(120) }), 420, 'el domingo anterior no cuenta');
+    const m = stats.mapaDias(13);
+    assert.equal(m.length, 91); assert.equal(m[0].key, '2026-08-24'); assert.equal(m[87].key, '2026-11-19');
+    assert.equal(m[87].future, false); assert.equal(m[88].future, true); assert.equal(m[90].future, true);
+    assert.equal(stats.areaDescuidada({ '2026-11-19': h(1800, 1800, 1800, 0) }), 'thompson');
+    assert.equal(stats.areaDescuidada({ '2026-11-19': h(600, 0, 0, 0) }), null, 'con menos de 30 min no hay suficientes datos');
+    assert.equal(stats.areaDescuidada({ '2026-11-19': h(1800, 1500, 1800, 1700) }), null, 'si ninguna destaca, no se sugiere nada');
+  });
+});
+
+test('sanear: tema, tempo del metrónomo y meta semanal', () => {
+  assert.equal(sanear.sanear({ theme: 'light' }).theme, 'light'); assert.equal('theme' in sanear.sanear({ theme: 'rojo' }), false);
+  assert.equal(sanear.sanear({ bpm: 96 }).bpm, 96); for (const mal of [10, 300, 80.5, '80']) assert.equal('bpm' in sanear.sanear({ bpm: mal }), false, String(mal));
+  assert.equal(sanear.sanear({ metaSemana: 210 }).metaSemana, 210); for (const mal of [0, 5000, '150']) assert.equal('metaSemana' in sanear.sanear({ metaSemana: mal }), false, String(mal));
 });

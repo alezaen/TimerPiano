@@ -9,9 +9,12 @@ import { buildBlocks } from "@/lib/interleave";
 import { requestAudioPermission, playStart, playStep, playTap, playShuffle } from "@/lib/audio";
 import { vibrate } from "@/lib/haptics";
 import { REPERTORIO_URL } from "@/lib/links";
-import { historyOf, streak } from "@/lib/stats";
+import { areaDescuidada, historyOf, streak } from "@/lib/stats";
+import { tinta } from "@/lib/areas";
 import { pendientes } from "@/lib/sync";
 import Progress from "./Progress";
+import Meta from "./Meta";
+import Heatmap from "./Heatmap";
 import SyncSheet from "./SyncSheet";
 import AreaSheet from "./AreaSheet";
 
@@ -131,6 +134,8 @@ export default function Setup() {
   const blocks = useMemo(() => buildBlocks(minutes, blockMin), [minutes, blockMin, seed]);
   const total = AREAS.reduce((t, a) => t + minutes[a.id], 0);
   const run = streak(history);
+  const sugerida = useMemo(() => areaDescuidada(history), [history]);
+  const aSug = sugerida ? AREA_BY_ID[sugerida] : null;
 
   const change = (id: AreaId, delta: number) => {
     const st = useStore.getState();
@@ -220,6 +225,20 @@ export default function Setup() {
           </span>
         )}
       </section>
+
+      {aSug && sugerida && (
+        <div className="mt-5 flex items-center gap-3 rounded-2xl border border-line bg-card p-3.5">
+          <p className="min-w-0 flex-1 text-sm leading-snug">
+            <span className="font-semibold" style={{ color: tinta(aSug.color) }}>
+              {aSug.label}
+            </span>{" "}
+            <span className="text-dim">va muy por debajo del resto esta semana.</span>
+          </p>
+          <button onClick={() => change(sugerida, 10)} className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-gold active:bg-line">
+            +10 min hoy
+          </button>
+        </div>
+      )}
 
       <section className="mt-6 space-y-2.5" aria-label={t("minutosPorArea")}>
         {AREAS.map((a) => {
@@ -343,7 +362,11 @@ export default function Setup() {
         </p>
       </section>
 
+      <Meta />
+
       <Progress />
+
+      <Heatmap />
 
       <a
         href={REPERTORIO_URL}

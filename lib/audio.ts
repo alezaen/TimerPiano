@@ -157,3 +157,23 @@ export function playSessionEnd() {
   [72, 76, 79, 84, 88].forEach((n, i) => note(midi(n), i * 0.11, 1.8, 0.15, "bell"));
   [60, 67, 76].forEach((n) => note(midi(n), 0.6, 2.6, 0.1));
 }
+
+/** Momento actual del reloj de audio (segundos). */
+export function audioNow(): number {
+  return init().currentTime;
+}
+
+/** Clic de metrónomo en el instante `at` del reloj de audio; el primer tiempo del compás suena más agudo y fuerte. */
+export function clickAt(at: number, acento: boolean) {
+  const c = init();
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(acento ? 1500 : 1000, at);
+  g.gain.setValueAtTime(acento ? 0.5 : 0.32, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+  o.connect(g);
+  g.connect(master!);
+  o.start(at);
+  o.stop(at + 0.08);
+}

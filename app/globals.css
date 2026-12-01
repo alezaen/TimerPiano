@@ -127,7 +127,23 @@ button {
   animation: tp-pulse 1s ease-in-out infinite;
 }
 
+@keyframes tp-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.018);
+  }
+}
+
+/* El anillo "respira" despacio mientras practicas. */
+.tp-breathe {
+  animation: tp-breathe 6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .tp-breathe,
   .tp-fade,
   .tp-pop,
   .tp-grow,
