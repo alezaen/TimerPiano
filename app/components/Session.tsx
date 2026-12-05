@@ -5,7 +5,7 @@ import { useStore, remainingSeconds } from "@/lib/store";
 import { sumSeconds, tinta } from "@/lib/areas";
 import { useAreas } from "@/lib/useAreas";
 import { dayKey, historyOf, plannedBy, secondsInLastDays, streak } from "@/lib/stats";
-import { playBlockStart, playCountdown, playPause, playResume, playSessionEnd, requestAudioPermission } from "@/lib/audio";
+import { playBlockStart, playCountdown, playPause, playResume, playSessionEnd, requestAudioPermission, silenciar } from "@/lib/audio";
 import { iniciarMetronomo } from "@/lib/metronomo";
 import { vibrate } from "@/lib/haptics";
 import { repertorioConSesion } from "@/lib/links";
@@ -536,7 +536,10 @@ function Done() {
           </a>
         )}
         <button
-          onClick={close}
+          onClick={() => {
+            silenciar();
+            close();
+          }}
           className="h-14 w-full rounded-2xl bg-gold text-base font-semibold text-ink transition-transform active:scale-[0.98]"
         >
           {t("volverInicio")}

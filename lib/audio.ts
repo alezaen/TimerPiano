@@ -112,6 +112,16 @@ export function requestAudioPermission() {
   init();
 }
 
+/** Corta de golpe todo lo que suena o está programado (fanfarria, reverb) y deja el audio listo para empezar limpio. */
+export function silenciar() {
+  if (!ctx) return;
+  const c = ctx;
+  ctx = null;
+  master = null;
+  reverb = null;
+  void c.close().catch(() => {});
+}
+
 /** Nota de la pentatónica según el valor del contador (sube al sumar, baja al restar). */
 export function playStep(step: number) {
   // `step` puede traer decimales (7 min ÷ 5 = 1.4): sin redondear, PENTA[1.4] no existe y el sonido lanzaba un error.
