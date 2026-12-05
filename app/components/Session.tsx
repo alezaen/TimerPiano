@@ -208,7 +208,7 @@ function Running() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-dim">
           {t("bloqueDe", { i: s.index + 1, n: s.blocks.length })}
         </p>
-        <h2 key={s.index} className="tp-fade mt-3 text-4xl font-semibold tracking-tight lg:text-6xl" style={{ color: tinta(area.color) }}>
+        <h2 key={s.index} className="tp-fade mt-3 font-serif text-4xl font-semibold tracking-tight lg:text-6xl" style={{ color: tinta(area.color) }}>
           {area.label}
         </h2>
         <p className={`mt-1 text-sm text-dim ${foco ? "invisible" : ""}`}>{area.hint}</p>
@@ -445,7 +445,7 @@ function Done() {
 
       <div className="relative flex flex-1 flex-col justify-center py-6">
         <p className="tp-fade text-center text-xs font-semibold uppercase tracking-[0.22em] text-gold">{total > 0 ? t("sesionGuardada") : t("sesionTerminada")}</p>
-        <h1 className="tp-fade mt-2 text-center text-3xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="tp-fade mt-2 text-center font-serif text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="tp-fade mx-auto mt-2 max-w-[18rem] text-center text-sm text-dim">{text}</p>
 
         <div className="relative mx-auto mt-6 aspect-square w-[min(68vw,260px)]" role="img" aria-label={t("anilloAria", { a: mins(total), b: mins(planned) })}>

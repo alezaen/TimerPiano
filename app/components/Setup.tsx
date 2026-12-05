@@ -93,7 +93,7 @@ function MinutesField({ value, label, onCommit }: { value: number; label: string
     setDraft(null);
   };
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="relative w-[4.1rem] shrink-0">
       <input
         inputMode="numeric"
         pattern="[0-9]*"
@@ -109,9 +109,9 @@ function MinutesField({ value, label, onCommit }: { value: number; label: string
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="num h-12 w-full pozo rounded-xl border border-transparent pr-9 text-center text-xl font-semibold outline-none focus:border-gold"
+        className="num h-11 w-full pozo rounded-xl border border-transparent pr-6 text-center text-lg font-semibold outline-none focus:border-gold"
       />
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-dim">{t("min")}</span>
+      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-dim">{t("min")}</span>
     </div>
   );
 }
@@ -246,51 +246,55 @@ export default function Setup() {
           return (
             <div
               key={a.id}
-              className="rounded-2xl border border-line bg-card p-4"
+              className="rounded-2xl border border-line bg-card p-3"
               style={{ opacity: m > 0 ? 1 : 0.6 }}
             >
               <div className="flex items-center gap-3">
-                <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: a.color }} />
-                <div className="min-w-0">
-                  <p className="font-medium leading-tight">{a.label}</p>
-                  <p className="mt-0.5 text-xs text-dim">{a.hint}</p>
+                <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: a.color }} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center">
+                    <p className="truncate font-serif text-[0.95rem] font-semibold leading-tight">{a.label}</p>
+                    <button
+                      onClick={() => setEditando(a.id)}
+                      aria-label={t("editar", { name: a.label })}
+                      className="-my-2 flex h-10 w-8 shrink-0 items-center justify-center rounded-full text-dim transition-transform active:scale-90 active:bg-line"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p className="num truncate text-xs text-dim">
+                    {m > 0 && total > 0 ? `${Math.round((m / total) * 100)}% · ` : ""}
+                    {a.hint}
+                  </p>
                 </div>
-                {m > 0 && total > 0 && <span className="num ml-auto self-start text-xs text-dim">{t("pctDelDia", { n: Math.round((m / total) * 100) })}</span>}
-                <button
-                  onClick={() => setEditando(a.id)}
-                  aria-label={t("editar", { name: a.label })}
-                  className={`${m > 0 && total > 0 ? "" : "ml-auto"} -m-2 flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-full text-dim transition-transform active:scale-90 active:bg-line`}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                  </svg>
-                </button>
-              </div>
-              <div className="mt-3 flex items-center gap-2">
-                <HoldButton
-                  onStep={() => change(a.id, -STEP_MINUTES)}
-                  atLimit={m <= 0}
-                  label={t("menosMinutos", { name: a.label })}
-                  className="tecla flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-line/60 text-2xl font-medium text-fg"
-                >
-                  −
-                </HoldButton>
-                <MinutesField
-                  value={m}
-                  label={a.label}
-                  onCommit={(n) => {
-                    setMinutes(a.id, n);
-                    vibrate(8);
-                  }}
-                />
-                <HoldButton
-                  onStep={() => change(a.id, STEP_MINUTES)}
-                  atLimit={m >= MAX_AREA_MINUTES}
-                  label={t("masMinutos", { name: a.label })}
-                  className="tecla flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-line/60 text-2xl font-medium text-fg"
-                >
-                  +
-                </HoldButton>
+                <div className="flex shrink-0 items-center gap-1">
+                  <HoldButton
+                    onStep={() => change(a.id, -STEP_MINUTES)}
+                    atLimit={m <= 0}
+                    label={t("menosMinutos", { name: a.label })}
+                    className="tecla flex h-11 w-10 shrink-0 items-center justify-center rounded-xl bg-line/60 text-2xl font-medium text-fg"
+                  >
+                    −
+                  </HoldButton>
+                  <MinutesField
+                    value={m}
+                    label={a.label}
+                    onCommit={(n) => {
+                      setMinutes(a.id, n);
+                      vibrate(8);
+                    }}
+                  />
+                  <HoldButton
+                    onStep={() => change(a.id, STEP_MINUTES)}
+                    atLimit={m >= MAX_AREA_MINUTES}
+                    label={t("masMinutos", { name: a.label })}
+                    className="tecla flex h-11 w-10 shrink-0 items-center justify-center rounded-xl bg-line/60 text-2xl font-medium text-fg"
+                  >
+                    +
+                  </HoldButton>
+                </div>
               </div>
             </div>
           );
@@ -322,7 +326,7 @@ export default function Setup() {
 
       <section className="mt-6 rounded-2xl border border-line bg-card p-4">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium">{t("tuOrden")}</p>
+          <p className="font-serif text-base font-semibold">{t("tuOrden")}</p>
           <button
             onClick={() => {
               vibrate([10, 30, 10, 30, 10]);
@@ -357,9 +361,10 @@ export default function Setup() {
         ) : (
           <p className="mt-3 text-xs text-dim">{t("sumaMinutos")}</p>
         )}
-        <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-dim">
-          {t("notaMezcla")}
-        </p>
+        <details className="mt-2 text-xs text-dim">
+          <summary className="cursor-pointer py-1">¿Por qué mezclar?</summary>
+          <p className="pb-1 leading-relaxed">{t("notaMezcla")}</p>
+        </details>
       </section>
 
       <Meta />

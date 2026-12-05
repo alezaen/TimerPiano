@@ -7,12 +7,13 @@
  */
 @theme {
   --color-ink: #07051a;
-  --color-card: rgb(255 255 255 / 0.07);
-  --color-line: rgb(255 255 255 / 0.12);
+  --color-card: rgb(255 255 255 / 0.085);
+  --color-line: rgb(255 255 255 / 0.14);
   --color-edge: rgb(255 255 255 / 0.22);
   --color-fg: #f5f2ff;
   --color-dim: #a9a1cc;
   --color-gold: #2ef2e0;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 }
 
@@ -40,10 +41,10 @@ body::before {
   pointer-events: none;
   transform: translateZ(0);
   background:
-    radial-gradient(75% 45% at 92% -4%, rgb(255 61 129 / 0.3), transparent 70%),
-    radial-gradient(70% 42% at -6% 104%, rgb(46 242 224 / 0.17), transparent 70%),
-    radial-gradient(55% 30% at 50% 52%, rgb(123 47 247 / 0.14), transparent 75%),
-    linear-gradient(180deg, #07051a, #0d0928 58%, #170a35);
+    radial-gradient(75% 45% at 92% -4%, rgb(255 61 129 / 0.22), transparent 70%),
+    radial-gradient(70% 42% at -6% 104%, rgb(46 242 224 / 0.1), transparent 70%),
+    radial-gradient(55% 30% at 50% 52%, rgb(123 47 247 / 0.1), transparent 75%),
+    linear-gradient(180deg, #07051a, #0b0824 58%, #130a30);
 }
 
 button {
@@ -159,7 +160,8 @@ button {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.08),
     0 0 0 1px rgb(255 255 255 / 0.14),
-    inset 0 -1px 0 rgb(0 0 0 / 0.28);
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    0 6px 16px rgb(0 0 0 / 0.26);
   border-color: transparent;
 }
 
@@ -174,7 +176,7 @@ button {
 /* Brillo del botón principal y de lo seleccionado. */
 .glow-gold {
   box-shadow:
-    0 0 24px rgb(46 242 224 / 0.3),
+    0 0 14px rgb(46 242 224 / 0.2),
     inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
